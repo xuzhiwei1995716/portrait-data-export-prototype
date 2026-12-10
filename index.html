@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用户画像系统 · 数据导出原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f5f7fa;
+      --card: #ffffff;
+      --foreground: #111827;
+      --muted-foreground: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+    }
+    .up-topbar { background: #091d36; }
+    .up-tabbar { background: #132842; }
+    .up-tab-active { background: #273d59; color: #ffffff; }
+    .up-nav-active { background: #223854; color: #ffffff; }
+    .up-plain-btn {
+      background: #ecf5ff;
+      border: 1px solid #b3d8ff;
+      color: #409eff;
+    }
+    .up-plain-btn:hover {
+      background: #409eff;
+      border-color: #409eff;
+      color: #ffffff;
+    }
+    .up-primary-btn {
+      background: #2f7df6;
+      border: 1px solid #2f7df6;
+      color: #ffffff;
+    }
+    .up-primary-btn:hover {
+      background: #1d6be3;
+      border-color: #1d6be3;
+    }
+    .up-primary-btn:disabled {
+      background: #a0cfff;
+      border-color: #a0cfff;
+      cursor: not-allowed;
+    }
+    .up-canvas {
+      background: #f0f2f5;
+      color: #1f2937;
+    }
+    .up-surface {
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid #e5e7eb;
+    }
+    .up-table-head {
+      background: #fafafa;
+      color: #374151;
+    }
+    .pulse-ring {
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4">
+
+  <!-- 原型评审控制栏（使用宿主语义色，清晰区分“原型控制台”与“真实业务系统画布”） -->
+  <div class="max-w-[1360px] mx-auto mb-3 bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">交互原型</span>
+      <div>
+        <div class="text-sm font-semibold text-[var(--foreground)]">用户画像系统 ·「数据导出」功能落点与页面原型</div>
+        <div class="text-xs text-[var(--muted-foreground)]">可切换「入口落点」与「功能页面」，支持体验超 20 万行 × 超 10 标签自动拆批、提交任务、状态流转与失败单批重试</div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+        <button id="btnViewEntry" onclick="switchView('entry')" class="px-3 py-1.5 rounded-md font-medium transition">
+          1. 入口落点预览
+        </button>
+        <button id="btnViewExport" onclick="switchView('export')" class="px-3 py-1.5 rounded-md font-medium transition">
+          2. 数据导出页（可交互）
+        </button>
+      </div>
+
+      <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] cursor-pointer select-none">
+        <input id="toggleDirectDownload" type="checkbox" onchange="renderTasks()" class="accent-[var(--primary)]" />
+        <span>预览可选增强：同时提供页面短时效下载</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- 模拟系统真实视口外壳 -->
+  <div class="max-w-[1360px] mx-auto rounded-xl overflow-hidden shadow-lg border border-[var(--border)] up-canvas">
+
+    <!-- 顶部主导航（还原用户画像系统真实结构：无左侧边栏） -->
+    <header class="up-topbar text-white">
+      <div class="h-14 px-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-5 min-w-0">
+          <!-- Brand -->
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="w-7 h-7 rounded-md bg-blue-500 flex items-center justify-center font-bold text-white text-sm">画</div>
+            <span class="font-bold tracking-wide text-sm">画像平台</span>
+            <span class="text-slate-500">|</span>
+            <span class="font-semibold text-sm text-slate-100">用户画像</span>
+          </div>
+
+          <!-- Top Nav Menus（保持系统原有 6 项一级菜单不变，「用户分群」统一高亮） -->
+          <nav class="flex items-center gap-1 text-xs">
+            <button onclick="showToast('演示原型：系统既有菜单')" class="px-3 py-2 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5">
+              <span>🏷</span><span>用户标签</span>
+            </button>
+            <button id="navGroup" onclick="switchView('entry')" class="px-3 py-2 rounded-md up-nav-active transition flex items-center gap-1.5">
+              <span>👥</span><span>用户分群</span>
+            </button>
+            <button onclick="showToast('演示原型：系统既有菜单')" class="px-3 py-2 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5">
+              <span>📊</span><span>个体分析 ⇄</span>
+            </button>
+            <button onclick="showToast('演示原型：系统既有菜单')" class="px-3 py-2 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5">
+              <span>📈</span><span>业务维度数据分析</span>
+            </button>
+            <button onclick="showToast('演示原型：系统既有菜单')" class="px-3 py-2 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5">
+              <span>⚡</span><span>智能运营</span>
+            </button>
+            <button onclick="showToast('演示原型：系统既有菜单')" class="px-3 py-2 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5">
+              <span>🧪</span><span>A/Btest平台</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-slate-300 shrink-0">
+          <span class="px-2.5 py-1 rounded-md bg-white/10">帮助</span>
+          <span>系统访问</span>
+          <div class="flex items-center gap-1.5 pl-1">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold">示</span>
+            <span class="text-white">示例用户 ▾</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第二行多页签栏 tabs-wrap -->
+      <div class="up-tabbar h-9 px-3 flex items-end gap-1.5 text-xs">
+        <button id="tabGroup" onclick="switchView('entry')" class="h-7 px-3 rounded-t-md flex items-center gap-2 transition">
+          <span>用户分群</span><span class="opacity-60">×</span>
+        </button>
+        <button id="tabExport" onclick="switchView('export')" class="h-7 px-3 rounded-t-md flex items-center gap-2 transition">
+          <span>数据导出</span><span class="opacity-60">×</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===================================================== -->
+    <!-- 视角 1：入口落点预览（基于现有「用户分群」页） -->
+    <!-- ===================================================== -->
+    <main id="viewEntry" class="p-3 hidden">
+      <!-- 落点说明 Banner -->
+      <div class="mb-3 rounded-xl bg-blue-50 border border-blue-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-950">
+        <div class="space-y-1">
+          <div class="font-semibold text-sm text-blue-900">已定稿落点：「用户分群」卡片右上角新增「数据导出」按钮</div>
+          <div class="text-blue-800">
+            顶部一级导航保持原有 6 项不变；在「用户分群」页右上角 <code>+ 规则创建</code> / <code>+ 导入创建</code> 旁新增 <strong>数据导出</strong>，点击后在多页签栏打开独立页签「数据导出」（顶栏仍高亮「用户分群」）。
+          </div>
+        </div>
+        <button onclick="switchView('export')" class="up-primary-btn px-3.5 py-2 rounded-md text-xs font-medium shrink-0">
+          点击进入「数据导出」页签 →
+        </button>
+      </div>
+
+      <!-- 模拟「用户分群」既有卡片 -->
+      <div class="up-surface rounded-xl overflow-hidden">
+        <div class="h-14 px-5 border-b border-gray-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base font-semibold text-gray-900">用户分群</h2>
+            <span class="text-xs text-gray-400">（现有分群列表页）</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="switchView('export')" class="px-3 py-1.5 rounded text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 transition pulse-ring flex items-center gap-1.5">
+              <span>⚡</span><span>数据导出</span>
+              <span class="px-1 py-0.5 text-[10px] leading-none rounded bg-white/20">推荐新增入口</span>
+            </button>
+            <button onclick="showToast('现有按钮：规则创建')" class="up-plain-btn px-3 py-1.5 rounded text-xs font-medium transition">+ 规则创建</button>
+            <button onclick="showToast('现有按钮：导入创建')" class="up-plain-btn px-3 py-1.5 rounded text-xs font-medium transition">+ 导入创建</button>
+          </div>
+        </div>
+
+        <!-- 简化筛选条 -->
+        <div class="px-5 py-3 flex flex-wrap items-center gap-2 border-b border-gray-100 text-xs text-gray-400">
+          <span class="px-3 py-1.5 rounded border border-gray-200 w-24 bg-white">id</span>
+          <span class="px-3 py-1.5 rounded border border-gray-200 w-28 bg-white">是否线上人群 ⌄</span>
+          <span class="px-3 py-1.5 rounded border border-gray-200 w-28 bg-white">业务域归属 ⌄</span>
+          <span class="px-3 py-1.5 rounded border border-gray-200 w-24 bg-white">应用场景 ⌄</span>
+          <span class="px-3 py-1.5 rounded border border-gray-200 w-24 bg-white text-gray-700">已启用 ⌄</span>
+          <span class="px-3 py-1.5 rounded border border-gray-200 w-36 bg-white">用户群名称</span>
+          <span class="px-3 py-1.5 rounded border border-gray-200 bg-white text-gray-600 ml-auto">↻ 重置</span>
+        </div>
+
+        <!-- 模拟分群列表（展示不会被临时导出污染） -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="up-table-head border-b border-gray-200">
+              <tr>
+                <th class="px-5 py-3 font-semibold">分群名称</th>
+                <th class="px-4 py-3 font-semibold">人群状态</th>
+                <th class="px-4 py-3 font-semibold">业务归属</th>
+                <th class="px-4 py-3 font-semibold">应用场景</th>
+                <th class="px-4 py-3 font-semibold">上一次预估人数</th>
+                <th class="px-4 py-3 font-semibold">更新方式</th>
+                <th class="px-5 py-3 font-semibold text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-gray-700">
+              <tr class="hover:bg-blue-50/40">
+                <td class="px-5 py-3 text-blue-600 font-medium">【产品示例】新注册高潜活跃人群</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">已启用</span></td>
+                <td class="px-4 py-3">增长</td>
+                <td class="px-4 py-3">产品体验</td>
+                <td class="px-4 py-3 tabular-nums">125,400</td>
+                <td class="px-4 py-3">实时更新</td>
+                <td class="px-5 py-3 text-right text-blue-600 space-x-2"><span>详情</span><span>复制id</span><span>更多 ⌄</span></td>
+              </tr>
+              <tr class="hover:bg-blue-50/40">
+                <td class="px-5 py-3 text-blue-600 font-medium">【产品示例】会员升级转化目标人群</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">已启用</span></td>
+                <td class="px-4 py-3">增长</td>
+                <td class="px-4 py-3">产品体验</td>
+                <td class="px-4 py-3 tabular-nums">42,800</td>
+                <td class="px-4 py-3">实时更新</td>
+                <td class="px-5 py-3 text-right text-blue-600 space-x-2"><span>详情</span><span>复制id</span><span>更多 ⌄</span></td>
+              </tr>
+              <tr class="hover:bg-blue-50/40">
+                <td class="px-5 py-3 text-blue-600 font-medium">【运营示例】会员到期前30天续费人群</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">已启用</span></td>
+                <td class="px-4 py-3">运营</td>
+                <td class="px-4 py-3">营销推送</td>
+                <td class="px-4 py-3 tabular-nums">18,650</td>
+                <td class="px-4 py-3">实时更新</td>
+                <td class="px-5 py-3 text-right text-blue-600 space-x-2"><span>详情</span><span>复制id</span><span>更多 ⌄</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <span>说明：使用「数据导出」<strong>不会在本列表新增任何临时分群</strong>，避免污染业务分群列表。</span>
+          <span>共 128 个用户分群</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- 视角 2：「数据导出」完整交互页面原型 -->
+    <!-- ===================================================== -->
+    <main id="viewExport" class="p-3 space-y-3">
+
+      <!-- 主功能白卡：极简两步新建导出 -->
+      <section class="up-surface rounded-xl overflow-hidden">
+        <!-- 卡片标题栏（与用户分群页一致的 56px 极简标题栏风格） -->
+        <div class="h-14 px-5 border-b border-gray-200 flex items-center">
+          <h1 class="text-base font-semibold text-gray-900">数据导出</h1>
+        </div>
+
+        <!-- 极简两步主体：Step1 上传 + Step2 选导出内容 + 底部提交栏 -->
+        <div class="p-5 space-y-4">
+
+          <!-- STEP 1: 上传名单文件 -->
+          <div class="rounded-lg border border-gray-200 p-4 bg-white space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                  <span class="text-sm font-semibold text-gray-900">上传名单文件</span>
+                  <span class="text-xs text-gray-500">（三选一，单文件 ≤ 50MB，超 20 万行自动拆批）</span>
+                </div>
+                <button id="downloadTplBtn" onclick="showToast('已下载标准模板：' + getTemplateName())" class="text-xs text-blue-600 hover:underline font-medium">
+                  ⬇ 下载 <span id="tplNameLabel">guid.xlsx</span> 模板
+                </button>
+              </div>
+
+              <!-- ID 类型三选一 -->
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-gray-600 font-medium mr-1">名单类型：</span>
+                <label class="cursor-pointer">
+                  <input type="radio" name="idType" value="guid" checked onchange="onIdTypeChange()" class="sr-only peer" />
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                    guid <code class="text-[11px] opacity-75">(表头: guid)</code>
+                  </span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="idType" value="phone" onchange="onIdTypeChange()" class="sr-only peer" />
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                    手机号 <code class="text-[11px] opacity-75">(表头: phone)</code>
+                  </span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="idType" value="service_id" onchange="onIdTypeChange()" class="sr-only peer" />
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                    套餐服务ID <code class="text-[11px] opacity-75">(表头: service_id)</code>
+                  </span>
+                </label>
+              </div>
+
+              <!-- 拖拽上传框 + 原型快捷模拟按钮 -->
+              <div id="dropZone" class="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/70 p-4 transition">
+                <div id="uploadEmptyState" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-lg shrink-0">📄</div>
+                    <div class="text-xs font-medium text-gray-800">拖拽文件到此处，或点击上传 <span class="text-gray-500 font-normal">（支持 .xlsx / .csv）</span></div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button onclick="simulateUpload('normal')" class="up-plain-btn px-2.5 py-1.5 rounded text-xs font-medium">模拟: 3.2万行</button>
+                    <button onclick="simulateUpload('large')" class="up-plain-btn px-2.5 py-1.5 rounded text-xs font-medium">模拟: 45万行(拆3批)</button>
+                    <button onclick="simulateUpload('error')" class="px-2.5 py-1.5 rounded text-xs font-medium bg-red-50 border border-red-200 text-red-600 hover:bg-red-100">模拟: 表头错误</button>
+                  </div>
+                </div>
+
+                <!-- 上传成功回显 -->
+                <div id="uploadSuccessState" class="hidden flex flex-wrap items-center justify-between gap-3 bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-gray-900 truncate" id="uploadedFileName"></div>
+                      <div class="text-xs text-gray-600 mt-0.5" id="uploadedFileMeta"></div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="simulateUpload('normal')" class="text-xs text-blue-600 hover:underline">换3.2万</button>
+                    <button onclick="simulateUpload('large')" class="text-xs text-blue-600 hover:underline">换45万</button>
+                    <button onclick="clearUpload()" class="text-xs text-red-500 hover:underline">删除</button>
+                  </div>
+                </div>
+
+                <!-- 上传失败回显 -->
+                <div id="uploadErrorState" class="hidden flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold shrink-0">!</span>
+                    <div>
+                      <div class="text-xs font-semibold text-red-800" id="uploadErrorTitle">表头校验未通过，已拦截</div>
+                      <div class="text-xs text-red-700 mt-0.5" id="uploadErrorDetail"></div>
+                    </div>
+                  </div>
+                  <button onclick="clearUpload()" class="text-xs text-red-700 underline shrink-0">重新上传</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2: 选择导出内容与格式 -->
+            <div class="rounded-lg border border-gray-200 p-4 bg-white space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                  <span class="text-sm font-semibold text-gray-900">选择导出内容与选项</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-4 text-xs">
+                  <div class="flex items-center gap-2">
+                    <span class="text-gray-500">黑名单：</span>
+                    <label class="inline-flex items-center gap-1 cursor-pointer">
+                      <input type="radio" name="excludeBlacklist" value="false" checked onchange="updateSummary()" class="accent-blue-600" />
+                      <span class="font-medium text-gray-800">不剔除（默认）</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1 cursor-pointer ml-1">
+                      <input type="radio" name="excludeBlacklist" value="true" onchange="updateSummary()" class="accent-blue-600" />
+                      <span class="text-gray-700">剔除黑名单</span>
+                    </label>
+                  </div>
+                  <span class="text-gray-300">|</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-gray-500">文件格式：</span>
+                    <label class="inline-flex items-center gap-1 cursor-pointer">
+                      <input type="radio" name="fileFormat" value="csv" checked onchange="updateSummary()" class="accent-blue-600" />
+                      <span class="font-medium text-gray-800">csv（默认）</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1 cursor-pointer ml-1">
+                      <input type="radio" name="fileFormat" value="txt" onchange="updateSummary()" class="accent-blue-600" />
+                      <span class="text-gray-700">txt</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 导出模式二选一 -->
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label class="cursor-pointer">
+                  <input type="radio" name="exportMode" value="guid_only" onchange="onExportModeChange()" class="sr-only peer" />
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                    仅导出 guid
+                  </span>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="exportMode" value="guid_and_tags" checked onchange="onExportModeChange()" class="sr-only peer" />
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                    导出 guid + 其他标签
+                  </span>
+                </label>
+                <span class="text-gray-500 ml-1">（单批最多 10 个标签，多选自动拆批，每批均含 <code class="px-1 bg-gray-100 rounded text-gray-700">guid</code>）</span>
+              </div>
+
+              <!-- 标签选择器：方案 A 三级多选级联器（已选标签内嵌在输入框内，与分群原生 el-cascader 一致） -->
+              <div id="tagSelectorBox" class="space-y-2.5">
+                <div class="relative flex flex-wrap items-start gap-2">
+                  <!-- Element UI 原生风格多选级联输入框（标签内嵌自动换行 + 内联搜索 + 一键清空） -->
+                  <div class="relative flex-1 min-w-[360px]">
+                    <div
+                      class="flex items-center justify-between gap-2 min-h-[44px] px-3 py-1.5 rounded-lg border border-gray-300 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition cursor-text"
+                      onclick="focusCascaderInput()"
+                    >
+                      <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                        <span id="selectedTagsWrap" class="contents"></span>
+                        <input
+                          id="tagSearchInput"
+                          type="text"
+                          onfocus="openCascader()"
+                          oninput="onCascaderSearch()"
+                          placeholder="点击展开三级级联选择，或输入关键词搜索..."
+                          class="flex-1 min-w-[140px] h-7 bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none"
+                        />
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0 self-center pl-1">
+                        <button id="cascaderClearBtn" type="button" onclick="event.stopPropagation(); clearTags()" title="清空已选标签" class="hidden w-4 h-4 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 text-[11px] flex items-center justify-center leading-none">×</button>
+                        <button type="button" onclick="event.stopPropagation(); toggleCascader()" class="text-gray-400 hover:text-gray-600 text-sm leading-none">▾</button>
+                      </div>
+                    </div>
+
+                    <!-- 三级多选级联下拉面板 -->
+                    <div id="cascaderDropdown" class="hidden absolute left-0 right-0 mt-1.5 z-30 rounded-lg border border-gray-200 bg-white shadow-xl overflow-hidden">
+                      <!-- 搜索模式列表 -->
+                      <div id="cascaderSearchList" class="hidden max-h-64 overflow-y-auto divide-y divide-gray-100"></div>
+                      <!-- 三列级联模式 -->
+                      <div id="cascaderColumns" class="grid grid-cols-3 divide-x divide-gray-200 h-64 text-xs">
+                        <div id="cascaderL1" class="overflow-y-auto py-1"></div>
+                        <div id="cascaderL2" class="overflow-y-auto py-1"></div>
+                        <div id="cascaderL3" class="overflow-y-auto py-1"></div>
+                      </div>
+                      <div class="px-3.5 py-2 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-500">
+                        <span id="cascaderFooterInfo">已选 3 个三级启用标签</span>
+                        <button type="button" onclick="closeCascader()" class="px-3 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 font-medium">完成</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 演示快捷按钮 -->
+                  <button type="button" onclick="selectPresetTags(12)" class="h-11 px-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-medium shrink-0">
+                    选12个演示拆批
+                  </button>
+                </div>
+
+                <!-- 超10标签提示 -->
+                <div id="tagSplitHint" class="hidden rounded-md bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs text-amber-800">
+                  已选 <strong id="tagSplitCount"></strong> 个标签（超过单批 10 个上限），系统将自动拆分为 <strong id="tagSplitBatches"></strong> 组导出，<strong>每组均强制附带 guid</strong> 方便按 guid 合并。
+                </div>
+              </div>
+            </div>
+
+          <!-- 底部提交栏 -->
+          <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5 text-xs">
+              <div id="submitHelper" class="hidden font-medium text-gray-700"></div>
+              <div class="text-gray-500">
+                离线标签不含当天 · 手机号按 SHA-256 加密导出 · <span class="text-amber-700">用户明细数据禁止转发、外泄，否则将承担法律风险</span>
+              </div>
+            </div>
+            <button id="submitBtn" onclick="submitExportTask()" disabled class="up-primary-btn px-6 py-2 rounded-lg text-sm font-semibold transition shadow-sm shrink-0">
+              提交导出任务
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 下半区：我的导出任务列表（保留本人全部历史记录 + 分页 + 日期筛选 + 独立时间列） -->
+      <section class="up-surface rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-sm font-semibold text-gray-900">我的导出任务</h2>
+            <span class="text-xs text-gray-500">保留本人全部历史记录 · 运行中任务每 10 秒自动刷新状态</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="inline-flex items-center gap-1 h-8 px-2 rounded border border-gray-300 bg-white text-gray-600">
+              <span class="text-gray-400">提交日期：</span>
+              <input id="dateStart" type="date" onchange="renderTasks()" class="bg-transparent text-xs text-gray-700 focus:outline-none" />
+              <span class="text-gray-400">~</span>
+              <input id="dateEnd" type="date" onchange="renderTasks()" class="bg-transparent text-xs text-gray-700 focus:outline-none" />
+            </div>
+            <select id="statusFilter" onchange="renderTasks()" class="h-8 px-2.5 rounded border border-gray-300 bg-white text-gray-700">
+              <option value="all">全部状态</option>
+              <option value="running">进行中</option>
+              <option value="success">已完成</option>
+              <option value="partial_failed">部分失败</option>
+            </select>
+            <button onclick="showToast('已刷新任务列表最新状态')" class="h-8 px-3 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50">↻ 刷新</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="up-table-head border-b border-gray-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">任务编号</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">提交时间</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">完成时间</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">输入名单</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">导出内容</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">当前阶段与拆批进度</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">任务状态</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">临时标签到期</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="taskTableBody" class="divide-y divide-gray-100 text-gray-700"></tbody>
+          </table>
+        </div>
+
+        <!-- 底部分页条（与用户分群页风格一致） -->
+        <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <span>说明：任务记录永久留存可查；临时白名单标签满 7 天自动删除，超期任务仅支持查看明细、不可重试。</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="taskTotalCount">共 4 条记录</span>
+            <span class="w-7 h-7 rounded border border-blue-500 text-blue-600 font-semibold flex items-center justify-center bg-blue-50/40">1</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 轻量 Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-gray-900 text-white text-xs shadow-xl"></div>
+
+  <script>
+    // 可选三级启用态标签目录（模拟真实 一级分类 -> 二级分类 -> 三级标签 结构）
+    const TAG_CATALOG = [
+      { field: 'is_person_vip', name: '是否个人VIP', l1: '会员与权益', l2: '个人会员' },
+      { field: 'pro_vip_end_time', name: '高级会员到期时间', l1: '会员与权益', l2: '个人会员' },
+      { field: 'is_ent_vip', name: '是否企业VIP', l1: '会员与权益', l2: '企业会员' },
+      { field: 'ent_service_end_time', name: '企业套餐到期时间', l1: '会员与权益', l2: '企业会员' },
+      { field: 'active_days_30d', name: '近30天活跃天数', l1: '行为与活跃', l2: '访问活跃' },
+      { field: 'last_login_time', name: '最近登录时间', l1: '行为与活跃', l2: '访问活跃' },
+      { field: 'search_cnt_30d', name: '近30天核心功能使用次数', l1: '行为与活跃', l2: '功能使用' },
+      { field: 'export_cnt_30d', name: '近30天导出次数', l1: '行为与活跃', l2: '功能使用' },
+      { field: 'register_channel', name: '注册渠道', l1: '基础属性', l2: '注册信息' },
+      { field: 'user_city', name: '常驻城市', l1: '基础属性', l2: '地域信息' },
+      { field: 'user_phone_sha256', name: '用户手机号(SHA-256)', l1: '基础属性', l2: '联系方式' },
+      { field: 'ent_scale', name: '所属组织规模', l1: '组织属性', l2: '认证组织' },
+      { field: 'ent_industry', name: '所属行业分类', l1: '组织属性', l2: '认证组织' },
+      { field: 'pay_amount_1y', name: '近1年累计付费金额', l1: '交易与付费', l2: '付费行为' },
+      { field: 'first_pay_time', name: '首次付费时间', l1: '交易与付费', l2: '付费行为' },
+      { field: 'rfm_level', name: 'RFM价值分层', l1: '交易与付费', l2: '价值模型' }
+    ];
+
+    let state = {
+      view: 'export',
+      idType: 'guid',
+      upload: null, // { fileName, rows, fileSize }
+      exportMode: 'guid_and_tags',
+      selectedFields: ['is_person_vip', 'active_days_30d', 'pay_amount_1y'],
+      activeL1: '会员与权益',
+      activeL2: '个人会员',
+      expandedTaskIds: new Set(['EXP20261209002']),
+      tasks: [
+        {
+          id: 'EXP20261209003',
+          createdAt: '2026-12-09 19:48:12',
+          idType: 'phone',
+          fileName: 'Q4促活目标手机号.xlsx',
+          rows: 128500,
+          exportMode: 'guid_and_tags',
+          tags: ['是否个人VIP', '近30天活跃天数', '最近登录时间', 'RFM价值分层'],
+          format: 'csv',
+          completedAt: '-',
+          status: 'running',
+          stageText: '临时打标匹配中（约 68%）',
+          expireDate: '2026-12-16 自动删',
+          expired: false,
+          batches: [
+            { code: 'u1of1_t1of1', userRange: '第 1~128,500 行', tagRange: 'guid + 4个标签', status: 'tagging', matched: 87380, exported: 0, fileName: 'EXP20261209003_u1of1_t1of1.csv', mailSubject: '【数据导出】任务#EXP20261209003（用户批次 1/1 · 标签批次 1/1）' }
+          ]
+        },
+        {
+          id: 'EXP20261209002',
+          createdAt: '2026-12-09 18:15:04',
+          completedAt: '-',
+          idType: 'service_id',
+          fileName: '企业套餐续费排查_25万.xlsx',
+          rows: 254000,
+          exportMode: 'guid_and_tags',
+          tags: TAG_CATALOG.slice(0, 12).map(t => t.name),
+          format: 'csv',
+          status: 'partial_failed',
+          stageText: '3/4 子批次已发邮箱，1 批失败',
+          expireDate: '2026-12-16 自动删',
+          expired: false,
+          batches: [
+            { code: 'u1of2_t1of2', userRange: '第 1~200,000 行', tagRange: 'guid + 标签1~10', status: 'mail_sent', matched: 196420, exported: 196420, fileName: 'EXP20261209002_u1of2_t1of2.csv', mailSubject: '【数据导出】任务#EXP20261209002（用户批次 1/2 · 标签批次 1/2）' },
+            { code: 'u1of2_t2of2', userRange: '第 1~200,000 行', tagRange: 'guid + 标签11~12', status: 'mail_sent', matched: 196420, exported: 196420, fileName: 'EXP20261209002_u1of2_t2of2.csv', mailSubject: '【数据导出】任务#EXP20261209002（用户批次 1/2 · 标签批次 2/2）' },
+            { code: 'u2of2_t1of2', userRange: '第 200,001~254,000 行', tagRange: 'guid + 标签1~10', status: 'mail_sent', matched: 52890, exported: 52890, fileName: 'EXP20261209002_u2of2_t1of2.csv', mailSubject: '【数据导出】任务#EXP20261209002（用户批次 2/2 · 标签批次 1/2）' },
+            { code: 'u2of2_t2of2', userRange: '第 200,001~254,000 行', tagRange: 'guid + 标签11~12', status: 'failed', matched: 52890, exported: 0, errorMsg: '邮件服务短暂超时，可单独重试本批', fileName: 'EXP20261209002_u2of2_t2of2.csv', mailSubject: '【数据导出】任务#EXP20261209002（用户批次 2/2 · 标签批次 2/2）' }
+          ]
+        },
+        {
+          id: 'EXP20261209001',
+          createdAt: '2026-12-09 14:22:39',
+          completedAt: '2026-12-09 14:25:18',
+          idType: 'phone',
+          fileName: '外呼线索转guid.xlsx',
+          rows: 18600,
+          exportMode: 'guid_only',
+          tags: [],
+          format: 'txt',
+          status: 'success',
+          stageText: '1/1 子批次已发送至本人邮箱',
+          expireDate: '2026-12-16 自动删',
+          expired: false,
+          batches: [
+            { code: 'u1of1_t1of1', userRange: '第 1~18,600 行', tagRange: '仅 guid', status: 'mail_sent', matched: 17912, exported: 17912, fileName: 'EXP20261209001_u1of1_t1of1.txt', mailSubject: '【数据导出】任务#EXP20261209001（用户批次 1/1 · 仅guid）' }
+          ]
+        },
+        {
+          id: 'EXP20261128006',
+          createdAt: '2026-11-28 11:08:15',
+          completedAt: '2026-11-28 11:13:42',
+          idType: 'guid',
+          fileName: '11月会员回访名单.xlsx',
+          rows: 64200,
+          exportMode: 'guid_and_tags',
+          tags: ['是否个人VIP', '近1年累计付费金额'],
+          format: 'csv',
+          status: 'success',
+          stageText: '1/1 子批次已发送至本人邮箱',
+          expireDate: '已过期删除',
+          expired: true,
+          batches: [
+            { code: 'u1of1_t1of1', userRange: '第 1~64,200 行', tagRange: 'guid + 2个标签', status: 'mail_sent', matched: 63910, exported: 63910, fileName: 'EXP20261128006_u1of1_t1of1.csv', mailSubject: '【数据导出】任务#EXP20261128006（用户批次 1/1 · 标签批次 1/1）' }
+          ]
+        }
+      ]
+    };
+
+    function getIdTypeLabel(type) {
+      return type === 'guid' ? 'guid' : type === 'phone' ? '手机号' : '套餐服务ID';
+    }
+
+    function getExpectedHeader(type) {
+      return type === 'guid' ? 'guid' : type === 'phone' ? 'phone' : 'service_id';
+    }
+
+    function getTemplateName() {
+      return getExpectedHeader(state.idType) + '.xlsx';
+    }
+
+    function switchView(view) {
+      state.view = view;
+      document.getElementById('viewEntry').classList.toggle('hidden', view !== 'entry');
+      document.getElementById('viewExport').classList.toggle('hidden', view !== 'export');
+
+      // 顶栏控制台按钮态
+      const btnEntry = document.getElementById('btnViewEntry');
+      const btnExport = document.getElementById('btnViewExport');
+      if (view === 'entry') {
+        btnEntry.className = 'px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+        btnExport.className = 'px-3 py-1.5 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      } else {
+        btnExport.className = 'px-3 py-1.5 rounded-md font-medium bg-[var(--primary)] text-[var(--primary-foreground)] transition';
+        btnEntry.className = 'px-3 py-1.5 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition';
+      }
+
+      // 顶栏「用户分群」在两页下均保持高亮（符合 menu.ts hightLightNavRouteNames 规范）
+      document.getElementById('navGroup').className = 'px-3 py-2 rounded-md up-nav-active transition flex items-center gap-1.5';
+
+      document.getElementById('tabGroup').className = view === 'entry'
+        ? 'h-7 px-3 rounded-t-md flex items-center gap-2 up-tab-active font-medium'
+        : 'h-7 px-3 rounded-t-md flex items-center gap-2 text-slate-400 hover:text-white';
+      document.getElementById('tabExport').className = view === 'export'
+        ? 'h-7 px-3 rounded-t-md flex items-center gap-2 up-tab-active font-medium'
+        : 'h-7 px-3 rounded-t-md flex items-center gap-2 text-slate-400 hover:text-white';
+    }
+
+    function onIdTypeChange() {
+      state.idType = document.querySelector('input[name="idType"]:checked').value;
+      document.getElementById('tplNameLabel').textContent = getTemplateName();
+      if (state.upload) {
+        state.upload.fileName = state.upload.rows > 200000
+          ? `批量_${getIdTypeLabel(state.idType)}_45万.xlsx`
+          : `运营名单_${getIdTypeLabel(state.idType)}_3.2万.xlsx`;
+        renderUploadState();
+      }
+      updateSummary();
+    }
+
+    function simulateUpload(kind) {
+      document.getElementById('uploadEmptyState').classList.add('hidden');
+      if (kind === 'error') {
+        state.upload = null;
+        document.getElementById('uploadSuccessState').classList.add('hidden');
+        document.getElementById('uploadErrorState').classList.remove('hidden');
+        document.getElementById('uploadErrorDetail').textContent =
+          `检测到文件表头为「用户ID」，与所选类型「${getIdTypeLabel(state.idType)}」要求表头「${getExpectedHeader(state.idType)}」不符，请修改表头或切换名单类型。`;
+        updateSummary();
+        return;
+      }
+      document.getElementById('uploadErrorState').classList.add('hidden');
+      document.getElementById('uploadSuccessState').classList.remove('hidden');
+      if (kind === 'normal') {
+        state.upload = { fileName: `运营名单_${getIdTypeLabel(state.idType)}_3.2万.xlsx`, rows: 32000, fileSize: '1.8 MB' };
+      } else {
+        state.upload = { fileName: `批量_${getIdTypeLabel(state.idType)}_45万.xlsx`, rows: 450000, fileSize: '24.6 MB' };
+      }
+      renderUploadState();
+      updateSummary();
+    }
+
+    function renderUploadState() {
+      if (!state.upload) return;
+      const uBatches = Math.ceil(state.upload.rows / 200000);
+      document.getElementById('uploadedFileName').textContent = `${state.upload.fileName}（${state.upload.fileSize}）`;
+      document.getElementById('uploadedFileMeta').innerHTML =
+        `表头 <code>${getExpectedHeader(state.idType)}</code> 校验通过 · 有效行数 <strong>${state.upload.rows.toLocaleString()}</strong> 行` +
+        (uBatches > 1 ? ` · <span class="text-amber-700 font-semibold">超 20 万行，将自动拆为 ${uBatches} 个临时白名单标签</span>` : ' · 单批处理');
+    }
+
+    function clearUpload() {
+      state.upload = null;
+      document.getElementById('uploadEmptyState').classList.remove('hidden');
+      document.getElementById('uploadSuccessState').classList.add('hidden');
+      document.getElementById('uploadErrorState').classList.add('hidden');
+      updateSummary();
+    }
+
+    function onExportModeChange() {
+      state.exportMode = document.querySelector('input[name="exportMode"]:checked').value;
+      document.getElementById('tagSelectorBox').classList.toggle('hidden', state.exportMode === 'guid_only');
+      closeCascader();
+      updateSummary();
+    }
+
+    function openCascader() {
+      document.getElementById('cascaderDropdown').classList.remove('hidden');
+      renderTagOptions();
+    }
+
+    function closeCascader() {
+      document.getElementById('cascaderDropdown').classList.add('hidden');
+    }
+
+    function toggleCascader() {
+      const el = document.getElementById('cascaderDropdown');
+      if (el.classList.contains('hidden')) openCascader();
+      else closeCascader();
+    }
+
+    function onCascaderSearch() {
+      openCascader();
+    }
+
+    function setActiveL1(l1) {
+      state.activeL1 = l1;
+      const firstL2 = TAG_CATALOG.find(t => t.l1 === l1)?.l2 || '';
+      state.activeL2 = firstL2;
+      renderTagOptions();
+    }
+
+    function setActiveL2(l2) {
+      state.activeL2 = l2;
+      renderTagOptions();
+    }
+
+    function toggleTag(field) {
+      const idx = state.selectedFields.indexOf(field);
+      if (idx >= 0) state.selectedFields.splice(idx, 1);
+      else state.selectedFields.push(field);
+      renderSelectedTags();
+      renderTagOptions();
+      updateSummary();
+    }
+
+    function selectPresetTags(count) {
+      state.selectedFields = TAG_CATALOG.slice(0, count).map(t => t.field);
+      renderSelectedTags();
+      renderTagOptions();
+      updateSummary();
+    }
+
+    function clearTags() {
+      state.selectedFields = [];
+      renderSelectedTags();
+      renderTagOptions();
+      updateSummary();
+    }
+
+    function focusCascaderInput() {
+      document.getElementById('tagSearchInput').focus();
+      openCascader();
+    }
+
+    function renderSelectedTags() {
+      const wrap = document.getElementById('selectedTagsWrap');
+      const input = document.getElementById('tagSearchInput');
+      const clearBtn = document.getElementById('cascaderClearBtn');
+      const footerInfo = document.getElementById('cascaderFooterInfo');
+
+      footerInfo.textContent = `已选 ${state.selectedFields.length} 个三级启用标签`;
+      clearBtn.classList.toggle('hidden', state.selectedFields.length === 0);
+      input.placeholder = state.selectedFields.length === 0
+        ? '点击展开三级级联选择，或输入关键词搜索（如：VIP、活跃、手机）...'
+        : '继续搜索或点击添加标签...';
+
+      wrap.innerHTML = state.selectedFields.map(f => {
+        const item = TAG_CATALOG.find(t => t.field === f);
+        return `<span class="inline-flex items-center gap-1 h-7 px-2 rounded bg-blue-50 border border-blue-200 text-blue-700 text-xs" title="${item.l1} / ${item.l2} / ${item.name}">
+          <span>${item.name}</span>
+          <button type="button" onclick="event.stopPropagation(); toggleTag('${f}')" class="hover:text-blue-950 font-bold leading-none">×</button>
+        </span>`;
+      }).join('');
+
+      const hint = document.getElementById('tagSplitHint');
+      if (state.selectedFields.length > 10) {
+        hint.classList.remove('hidden');
+        document.getElementById('tagSplitCount').textContent = state.selectedFields.length;
+        document.getElementById('tagSplitBatches').textContent = Math.ceil(state.selectedFields.length / 10);
+      } else {
+        hint.classList.add('hidden');
+      }
+    }
+
+    function renderCascaderInto(l1Id, l2Id, l3Id, searchId, colsId, query) {
+      const q = (query || '').trim().toLowerCase();
+      const searchEl = document.getElementById(searchId);
+      const colsEl = document.getElementById(colsId);
+      if (q) {
+        searchEl.classList.remove('hidden');
+        colsEl.classList.add('hidden');
+        const matched = TAG_CATALOG.filter(t =>
+          t.name.toLowerCase().includes(q) || t.field.toLowerCase().includes(q) || t.l1.includes(q) || t.l2.includes(q)
+        );
+        searchEl.innerHTML = matched.length === 0
+          ? '<div class="px-3 py-6 text-center text-xs text-gray-400">未匹配到启用态三级标签</div>'
+          : matched.map(t => {
+              const checked = state.selectedFields.includes(t.field);
+              return `<label class="flex items-center justify-between gap-2 px-3 py-2 hover:bg-blue-50/60 cursor-pointer text-xs">
+                <span class="flex items-center gap-2 min-w-0">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTag('${t.field}')" class="accent-blue-600" />
+                  <span class="text-gray-400 shrink-0">${t.l1} / ${t.l2} /</span>
+                  <span class="font-medium text-gray-900 truncate">${t.name}</span>
+                </span>
+                <code class="text-[11px] text-gray-400 shrink-0">${t.field}</code>
+              </label>`;
+            }).join('');
+        return;
+      }
+
+      searchEl.classList.add('hidden');
+      colsEl.classList.remove('hidden');
+
+      const l1List = [...new Set(TAG_CATALOG.map(t => t.l1))];
+      const l2List = [...new Set(TAG_CATALOG.filter(t => t.l1 === state.activeL1).map(t => t.l2))];
+      if (!l2List.includes(state.activeL2)) state.activeL2 = l2List[0] || '';
+      const l3List = TAG_CATALOG.filter(t => t.l1 === state.activeL1 && t.l2 === state.activeL2);
+
+      document.getElementById(l1Id).innerHTML = l1List.map(l1 => {
+        const cnt = TAG_CATALOG.filter(t => t.l1 === l1 && state.selectedFields.includes(t.field)).length;
+        const active = l1 === state.activeL1;
+        return `<button type="button" onclick="setActiveL1('${l1}')" class="w-full px-3 py-2 text-left flex items-center justify-between transition ${active ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}">
+          <span class="truncate">${l1}</span>
+          <span class="flex items-center gap-1 shrink-0">${cnt ? `<span class="px-1.5 rounded-full bg-blue-100 text-blue-700 text-[10px]">${cnt}</span>` : ''}<span class="text-gray-400">›</span></span>
+        </button>`;
+      }).join('');
+
+      document.getElementById(l2Id).innerHTML = l2List.map(l2 => {
+        const cnt = TAG_CATALOG.filter(t => t.l1 === state.activeL1 && t.l2 === l2 && state.selectedFields.includes(t.field)).length;
+        const active = l2 === state.activeL2;
+        return `<button type="button" onclick="setActiveL2('${l2}')" class="w-full px-3 py-2 text-left flex items-center justify-between transition ${active ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'}">
+          <span class="truncate">${l2}</span>
+          <span class="flex items-center gap-1 shrink-0">${cnt ? `<span class="px-1.5 rounded-full bg-blue-100 text-blue-700 text-[10px]">${cnt}</span>` : ''}<span class="text-gray-400">›</span></span>
+        </button>`;
+      }).join('');
+
+      document.getElementById(l3Id).innerHTML = l3List.map(t => {
+        const checked = state.selectedFields.includes(t.field);
+        return `<label class="flex items-center gap-2 px-3 py-2 hover:bg-blue-50/60 cursor-pointer ${checked ? 'text-blue-700 font-medium bg-blue-50/30' : 'text-gray-700'}">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTag('${t.field}')" class="accent-blue-600 shrink-0" />
+          <span class="truncate" title="${t.name} (${t.field})">${t.name}</span>
+        </label>`;
+      }).join('');
+    }
+
+    function renderTagOptions() {
+      const q = document.getElementById('tagSearchInput')?.value || '';
+      renderCascaderInto('cascaderL1', 'cascaderL2', 'cascaderL3', 'cascaderSearchList', 'cascaderColumns', q);
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('tagSelectorBox');
+      if (box && !box.contains(e.target)) closeCascader();
+    });
+
+    function updateSummary() {
+      const format = document.querySelector('input[name="fileFormat"]:checked').value;
+      const submitBtn = document.getElementById('submitBtn');
+      const submitHelper = document.getElementById('submitHelper');
+
+      const tagBatches = state.exportMode === 'guid_only' ? 1 : Math.max(1, Math.ceil(state.selectedFields.length / 10));
+
+      if (!state.upload) {
+        submitBtn.disabled = true;
+        submitHelper.classList.add('hidden');
+        submitHelper.innerHTML = '';
+        return;
+      }
+
+      if (state.exportMode === 'guid_and_tags' && state.selectedFields.length === 0) {
+        submitBtn.disabled = true;
+        submitHelper.classList.remove('hidden');
+        submitHelper.innerHTML = '<span class="text-amber-700">请选择至少 1 个附加标签，或切换为「仅导出 guid」</span>';
+        return;
+      }
+
+      const userBatches = Math.ceil(state.upload.rows / 200000);
+      const totalTasks = userBatches * tagBatches;
+      const excludeBlacklist = document.querySelector('input[name="excludeBlacklist"]:checked').value === 'true';
+      const blText = excludeBlacklist ? '剔除黑名单' : '不剔除黑名单';
+      const contentText = state.exportMode === 'guid_only'
+        ? `仅导出 guid（${format} · ${blText}）`
+        : `导出 guid + ${state.selectedFields.length} 个标签（${format} · ${blText}）`;
+
+      submitBtn.disabled = false;
+      submitHelper.classList.remove('hidden');
+      submitHelper.innerHTML = totalTasks > 1
+        ? `已就绪：${getIdTypeLabel(state.idType)} ${state.upload.rows.toLocaleString()} 行 · ${contentText} → <strong class="text-blue-700">自动拆为 ${userBatches}×${tagBatches}=${totalTasks} 批导出（发送 ${totalTasks} 封邮件至本人邮箱）</strong>`
+        : `已就绪：${getIdTypeLabel(state.idType)} ${state.upload.rows.toLocaleString()} 行 · ${contentText} → 完成后发送至本人企业邮箱`;
+    }
+
+    function submitExportTask() {
+      if (!state.upload) return;
+      const format = document.querySelector('input[name="fileFormat"]:checked').value;
+      const excludeBlacklist = document.querySelector('input[name="excludeBlacklist"]:checked').value === 'true';
+      const uCount = Math.ceil(state.upload.rows / 200000);
+      const tCount = state.exportMode === 'guid_only' ? 1 : Math.ceil(state.selectedFields.length / 10);
+      const nextNum = String(state.tasks.length + 1).padStart(3, '0');
+      const taskId = `EXP20261209${nextNum}`;
+      const selectedTagNames = state.selectedFields.map(f => TAG_CATALOG.find(t => t.field === f).name);
+
+      const batches = [];
+      for (let u = 1; u <= uCount; u++) {
+        const start = (u - 1) * 200000 + 1;
+        const end = Math.min(u * 200000, state.upload.rows);
+        const batchRows = end - start + 1;
+        for (let t = 1; t <= tCount; t++) {
+          const tStart = (t - 1) * 10 + 1;
+          const tEnd = Math.min(t * 10, selectedTagNames.length);
+          const tagRange = state.exportMode === 'guid_only' ? '仅 guid' : `guid + 标签${tStart}~${tEnd}`;
+          batches.push({
+            code: `u${u}of${uCount}_t${t}of${tCount}`,
+            userRange: `第 ${start.toLocaleString()}~${end.toLocaleString()} 行`,
+            tagRange,
+            status: 'tagging',
+            matched: Math.floor(batchRows * (excludeBlacklist ? 0.94 : 0.97)),
+            exported: 0,
+            fileName: `${taskId}_u${u}of${uCount}_t${t}of${tCount}.${format}`,
+            mailSubject: `【数据导出】任务#${taskId}（用户批次 ${u}/${uCount} · 标签批次 ${t}/${tCount}）`
+          });
+        }
+      }
+
+      const nowStr = '2026-12-10 ' + new Date().toTimeString().slice(0, 8);
+      const newTask = {
+        id: taskId,
+        createdAt: nowStr,
+        completedAt: '-',
+        idType: state.idType,
+        fileName: state.upload.fileName,
+        rows: state.upload.rows,
+        exportMode: state.exportMode,
+        tags: selectedTagNames,
+        format,
+        excludeBlacklist,
+        status: 'running',
+        stageText: `已提交 ${batches.length} 个子批次，临时打标中...`,
+        expireDate: '2026-12-17 自动删',
+        expired: false,
+        batches
+      };
+
+      state.tasks.unshift(newTask);
+      state.expandedTaskIds.add(taskId);
+      clearUpload();
+      renderTasks();
+      showToast(`已提交任务 ${taskId}（共 ${batches.length} 批），下方可实时跟踪进度`);
+
+      // 模拟异步流转：打标中 -> 导出生成中 -> 已发送邮件
+      setTimeout(() => {
+        newTask.stageText = `临时打标完成，正在生成 ${batches.length} 份 ${format} 文件...`;
+        newTask.batches.forEach(b => b.status = 'exporting');
+        renderTasks();
+      }, 1500);
+
+      setTimeout(() => {
+        newTask.status = 'success';
+        newTask.completedAt = '2026-12-10 ' + new Date().toTimeString().slice(0, 8);
+        newTask.stageText = `${batches.length}/${batches.length} 子批次已发送至本人邮箱`;
+        newTask.batches.forEach(b => { b.status = 'mail_sent'; b.exported = b.matched; });
+        renderTasks();
+        showToast(`任务 ${taskId} 全部完成，已发送 ${batches.length} 封邮件至本人企业邮箱`);
+      }, 3200);
+    }
+
+    function retryFailedBatches(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.expired) return;
+      const failed = task.batches.filter(b => b.status === 'failed');
+      if (failed.length === 0) return;
+
+      task.status = 'running';
+      task.stageText = `正在仅重跑 ${failed.length} 个失败子批次（已成功批次不重复发送）...`;
+      failed.forEach(b => { b.status = 'exporting'; delete b.errorMsg; });
+      state.expandedTaskIds.add(taskId);
+      renderTasks();
+      showToast(`已触发 ${taskId} 失败子批次重试`);
+
+      setTimeout(() => {
+        failed.forEach(b => { b.status = 'mail_sent'; b.exported = b.matched; });
+        task.status = 'success';
+        task.completedAt = '2026-12-10 ' + new Date().toTimeString().slice(0, 8);
+        task.stageText = `${task.batches.length}/${task.batches.length} 子批次已发送至本人邮箱`;
+        renderTasks();
+        showToast(`任务 ${taskId} 补导完成，邮件已补发`);
+      }, 1800);
+    }
+
+    function toggleExpand(taskId) {
+      if (state.expandedTaskIds.has(taskId)) state.expandedTaskIds.delete(taskId);
+      else state.expandedTaskIds.add(taskId);
+      renderTasks();
+    }
+
+    function statusBadge(status) {
+      if (status === 'success') return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">已完成</span>';
+      if (status === 'running') return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-medium">进行中</span>';
+      if (status === 'partial_failed') return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-medium">部分失败</span>';
+      return '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded bg-red-50 border border-red-200 text-red-700 font-medium">失败</span>';
+    }
+
+    function batchStatusBadge(status) {
+      if (status === 'mail_sent') return '<span class="text-emerald-700 font-medium">✓ 已发邮箱</span>';
+      if (status === 'tagging') return '<span class="text-blue-600 font-medium">◌ 临时打标中</span>';
+      if (status === 'exporting') return '<span class="text-blue-600 font-medium">◌ 文件生成中</span>';
+      return '<span class="text-red-600 font-medium">✕ 失败</span>';
+    }
+
+    function renderTasks() {
+      const filter = document.getElementById('statusFilter').value;
+      const dateStart = document.getElementById('dateStart')?.value || '';
+      const dateEnd = document.getElementById('dateEnd')?.value || '';
+      const allowDownload = document.getElementById('toggleDirectDownload').checked;
+      const tbody = document.getElementById('taskTableBody');
+      const rows = state.tasks.filter(t => {
+        if (filter !== 'all' && t.status !== filter) return false;
+        const d = (t.createdAt || '').slice(0, 10);
+        if (dateStart && d < dateStart) return false;
+        if (dateEnd && d > dateEnd) return false;
+        return true;
+      });
+
+      document.getElementById('taskTotalCount').textContent = `共 ${rows.length} 条记录`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-gray-400">当前筛选条件下暂无导出任务记录</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(task => {
+        const expanded = state.expandedTaskIds.has(task.id);
+        const doneCount = task.batches.filter(b => b.status === 'mail_sent').length;
+        const pct = Math.round((doneCount / task.batches.length) * 100);
+        const exportLabel = task.exportMode === 'guid_only'
+          ? `仅 guid · <span class="uppercase">${task.format}</span>`
+          : `guid + ${task.tags.length} 个标签 · <span class="uppercase">${task.format}</span>`;
+
+        const mainRow = `
+          <tr class="hover:bg-blue-50/30">
+            <td class="px-4 py-3 whitespace-nowrap font-semibold text-gray-900 font-mono">${task.id}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums">${task.createdAt}</td>
+            <td class="px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums">${task.completedAt || '-'}</td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-gray-800">${task.fileName}</div>
+              <div class="text-gray-500 mt-0.5 whitespace-nowrap">${getIdTypeLabel(task.idType)} · ${task.rows.toLocaleString()} 行</div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="text-gray-800 whitespace-nowrap">${exportLabel}</div>
+              ${task.tags.length ? `<div class="text-gray-400 mt-0.5 max-w-[180px] truncate" title="${task.tags.join('、')}">${task.tags.join('、')}</div>` : ''}
+            </td>
+            <td class="px-4 py-3 min-w-[180px]">
+              <div class="text-gray-700">${task.stageText}</div>
+              <div class="mt-1.5 w-full h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                <div class="h-full rounded-full transition-all ${task.status === 'partial_failed' ? 'bg-amber-500' : task.status === 'success' ? 'bg-emerald-500' : 'bg-blue-500'}" style="width:${task.status === 'running' ? Math.max(35, pct) : pct}%"></div>
+              </div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">${statusBadge(task.status)}</td>
+            <td class="px-4 py-3 whitespace-nowrap ${task.expired ? 'text-gray-400' : 'text-gray-600'}">${task.expireDate}</td>
+            <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+              <button onclick="toggleExpand('${task.id}')" class="text-blue-600 hover:underline font-medium">
+                ${expanded ? '收起子批次 ▴' : `子批次(${task.batches.length}) ▾`}
+              </button>
+              ${task.status === 'partial_failed' && !task.expired ? `<button onclick="retryFailedBatches('${task.id}')" class="px-2 py-1 rounded bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium">重试失败批</button>` : ''}
+            </td>
+          </tr>
+        `;
+
+        if (!expanded) return mainRow;
+
+        const subRows = `
+          <tr class="bg-slate-50/80">
+            <td colspan="9" class="px-6 py-3">
+              <div class="rounded-lg border border-gray-200 bg-white overflow-hidden">
+                <div class="px-3.5 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between text-xs text-gray-600">
+                  <span>子批次明细（共 ${task.batches.length} 批 · ${task.excludeBlacklist ? '已剔除黑名单' : '未剔除黑名单'} · 横向拆批每份均含 guid）</span>
+                </div>
+                <table class="w-full text-left text-xs">
+                  <thead class="text-gray-500 border-b border-gray-100">
+                    <tr>
+                      <th class="px-3.5 py-2 font-medium">批次 / 输出文件名</th>
+                      <th class="px-3 py-2 font-medium">用户行范围</th>
+                      <th class="px-3 py-2 font-medium">包含字段</th>
+                      <th class="px-3 py-2 font-medium">匹配 / 导出人数</th>
+                      <th class="px-3 py-2 font-medium">状态与邮件主题</th>
+                      ${allowDownload ? '<th class="px-3.5 py-2 font-medium text-right">短时效下载</th>' : ''}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    ${task.batches.map(b => `
+                      <tr>
+                        <td class="px-3.5 py-2 font-mono text-gray-800">${b.fileName}</td>
+                        <td class="px-3 py-2 text-gray-600">${b.userRange}</td>
+                        <td class="px-3 py-2 text-gray-700">${b.tagRange}</td>
+                        <td class="px-3 py-2 tabular-nums text-gray-700">${b.matched.toLocaleString()} / ${b.exported ? b.exported.toLocaleString() : '-'}</td>
+                        <td class="px-3 py-2">
+                          <div>${batchStatusBadge(b.status)} <span class="text-gray-400 ml-1">${b.mailSubject}</span></div>
+                          ${b.errorMsg ? `<div class="text-red-600 mt-0.5">原因：${b.errorMsg}</div>` : ''}
+                        </td>
+                        ${allowDownload ? `<td class="px-3.5 py-2 text-right">${b.status === 'mail_sent' ? `<button onclick="showToast('演示：开始下载 ${b.fileName}（24小时内仅本人有效）')" class="text-blue-600 hover:underline font-medium">下载文件</button>` : '<span class="text-gray-300">-</span>'}</td>` : ''}
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </td>
+          </tr>
+        `;
+        return mainRow + subRows;
+      }).join('');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // 初始化
+    switchView('export');
+    renderSelectedTags();
+    renderTagOptions();
+    updateSummary();
+    renderTasks();
+  </script>
+</body>
+</html>

@@ -210,7 +210,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 text-gray-700">
               <tr class="hover:bg-blue-50/40">
-                <td class="px-5 py-3 text-blue-600 font-medium">【产品示例】新注册高潜活跃人群</td>
+                <td class="px-5 py-3 text-blue-600 font-medium">【产品示例】全量高活注册人群</td>
                 <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700">已启用</span></td>
                 <td class="px-4 py-3">增长</td>
                 <td class="px-4 py-3">产品体验</td>
@@ -261,83 +261,133 @@
         <!-- 极简两步主体：Step1 上传 + Step2 选导出内容 + 底部提交栏 -->
         <div class="p-5 space-y-4">
 
-          <!-- STEP 1: 上传名单文件 -->
+          <!-- STEP 1: 选择导出人群（参照群体分析：导入名单 / 选择已有分群 / 自定义规则） -->
           <div class="rounded-lg border border-gray-200 p-4 bg-white space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">1</span>
-                  <span class="text-sm font-semibold text-gray-900">上传名单文件</span>
-                  <span class="text-xs text-gray-500">（三选一，单文件 ≤ 50MB，超 20 万行自动拆批）</span>
+                  <span class="text-sm font-semibold text-gray-900">选择导出人群</span>
+                  <span id="step1Hint" class="text-xs text-gray-500">（单文件 ≤ 50MB，超 20 万行自动拆批）</span>
                 </div>
                 <button id="downloadTplBtn" onclick="showToast('已下载标准模板：' + getTemplateName())" class="text-xs text-blue-600 hover:underline font-medium">
                   ⬇ 下载 <span id="tplNameLabel">guid.xlsx</span> 模板
                 </button>
               </div>
 
-              <!-- ID 类型三选一 -->
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="text-gray-600 font-medium mr-1">名单类型：</span>
-                <label class="cursor-pointer">
-                  <input type="radio" name="idType" value="guid" checked onchange="onIdTypeChange()" class="sr-only peer" />
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
-                    guid <code class="text-[11px] opacity-75">(表头: guid)</code>
-                  </span>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="idType" value="phone" onchange="onIdTypeChange()" class="sr-only peer" />
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
-                    手机号 <code class="text-[11px] opacity-75">(表头: phone)</code>
-                  </span>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="idType" value="service_id" onchange="onIdTypeChange()" class="sr-only peer" />
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
-                    套餐服务ID <code class="text-[11px] opacity-75">(表头: service_id)</code>
-                  </span>
-                </label>
+              <!-- 参照「群体分析」目标人群选择行：来源下拉 + 右侧联动控件 -->
+              <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                <span class="text-gray-600 font-medium">人群来源：</span>
+                <select id="audienceSourceSelect" onchange="onAudienceSourceChange()" class="h-9 px-3 rounded-md border border-gray-300 bg-white text-gray-800 font-medium focus:outline-none focus:border-blue-500 min-w-[160px]">
+                  <option value="import" selected>导入名单</option>
+                  <option value="existing_group">选择已有分群</option>
+                  <option value="custom_rule">自定义规则</option>
+                </select>
+
+                <!-- 来源 = 选择已有分群 时的联动下拉 -->
+                <div id="existingGroupControl" class="hidden flex items-center gap-2.5 flex-1 min-w-[280px]">
+                  <span class="text-gray-300">—</span>
+                  <select id="existingGroupSelect" onchange="onExistingGroupChange()" class="h-9 px-3 rounded-md border border-gray-300 bg-white text-gray-800 focus:outline-none focus:border-blue-500 flex-1 max-w-[460px]">
+                    <option value="">请选择已启用的用户分群（支持搜索/按业务域分类）</option>
+                    <optgroup label="增长 · 产品体验">
+                      <option value="G1002">【产品示例】会员升级转化目标人群（实时更新 · 预估 42,800 人）</option>
+                      <option value="G1005">【产品示例】APP端近30天新注册人群（实时更新 · 预估 196,809 人）</option>
+                      <option value="G1001">【产品示例】全量高活注册人群（实时更新 · 预估 2,350,000 人 · 超200万上限演示）</option>
+                    </optgroup>
+                    <optgroup label="运营 · 营销推送">
+                      <option value="G1003">【运营示例】会员到期前30天续费人群（实时更新 · 预估 18,650 人）</option>
+                      <option value="G1004">【运营示例】Q4渠道拉新转化人群（手动更新 · 预估 130,102 人）</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                <!-- 来源 = 自定义规则 时的联动按钮（对齐群体分析「点击创建」） -->
+                <div id="customRuleControl" class="hidden flex items-center gap-2.5">
+                  <span class="text-gray-300">—</span>
+                  <button type="button" id="openRuleModalBtn" onclick="openRuleModal()" class="up-plain-btn h-9 px-4 rounded-md text-xs font-medium transition">
+                    点击配置圈人规则
+                  </button>
+                  <span class="text-gray-400">（临时圈人直接导出，不保存到用户分群列表）</span>
+                </div>
               </div>
 
-              <!-- 拖拽上传框 + 原型快捷模拟按钮 -->
-              <div id="dropZone" class="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/70 p-4 transition">
-                <div id="uploadEmptyState" class="flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-lg shrink-0">📄</div>
-                    <div class="text-xs font-medium text-gray-800">拖拽文件到此处，或点击上传 <span class="text-gray-500 font-normal">（支持 .xlsx / .csv）</span></div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <button onclick="simulateUpload('normal')" class="up-plain-btn px-2.5 py-1.5 rounded text-xs font-medium">模拟: 3.2万行</button>
-                    <button onclick="simulateUpload('large')" class="up-plain-btn px-2.5 py-1.5 rounded text-xs font-medium">模拟: 45万行(拆3批)</button>
-                    <button onclick="simulateUpload('error')" class="px-2.5 py-1.5 rounded text-xs font-medium bg-red-50 border border-red-200 text-red-600 hover:bg-red-100">模拟: 表头错误</button>
-                  </div>
+              <!-- 面板 A：导入名单（保留原全部交互） -->
+              <div id="panelImport" class="space-y-3 pt-1">
+                <!-- ID 类型三选一 -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span class="text-gray-600 font-medium mr-1">名单类型：</span>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="idType" value="guid" checked onchange="onIdTypeChange()" class="sr-only peer" />
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                      guid <code class="text-[11px] opacity-75">(表头: guid)</code>
+                    </span>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="idType" value="phone" onchange="onIdTypeChange()" class="sr-only peer" />
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                      手机号 <code class="text-[11px] opacity-75">(表头: phone)</code>
+                    </span>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="idType" value="service_id" onchange="onIdTypeChange()" class="sr-only peer" />
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-checked:font-semibold transition">
+                      套餐服务ID <code class="text-[11px] opacity-75">(表头: service_id)</code>
+                    </span>
+                  </label>
                 </div>
 
-                <!-- 上传成功回显 -->
-                <div id="uploadSuccessState" class="hidden flex flex-wrap items-center justify-between gap-3 bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0">✓</span>
-                    <div class="min-w-0">
-                      <div class="text-xs font-semibold text-gray-900 truncate" id="uploadedFileName"></div>
-                      <div class="text-xs text-gray-600 mt-0.5" id="uploadedFileMeta"></div>
+                <!-- 拖拽上传框 + 原型快捷模拟按钮 -->
+                <div id="dropZone" class="rounded-lg border-2 border-dashed border-gray-300 bg-gray-50/70 p-4 transition">
+                  <div id="uploadEmptyState" class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-lg shrink-0">📄</div>
+                      <div class="text-xs font-medium text-gray-800">拖拽文件到此处，或点击上传 <span class="text-gray-500 font-normal">（支持 .xlsx / .csv）</span></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button onclick="simulateUpload('normal')" class="up-plain-btn px-2.5 py-1.5 rounded text-xs font-medium">模拟: 3.2万行</button>
+                      <button onclick="simulateUpload('large')" class="up-plain-btn px-2.5 py-1.5 rounded text-xs font-medium">模拟: 45万行(拆3批)</button>
+                      <button onclick="simulateUpload('error')" class="px-2.5 py-1.5 rounded text-xs font-medium bg-red-50 border border-red-200 text-red-600 hover:bg-red-100">模拟: 表头错误</button>
                     </div>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="simulateUpload('normal')" class="text-xs text-blue-600 hover:underline">换3.2万</button>
-                    <button onclick="simulateUpload('large')" class="text-xs text-blue-600 hover:underline">换45万</button>
-                    <button onclick="clearUpload()" class="text-xs text-red-500 hover:underline">删除</button>
-                  </div>
-                </div>
 
-                <!-- 上传失败回显 -->
-                <div id="uploadErrorState" class="hidden flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold shrink-0">!</span>
-                    <div>
-                      <div class="text-xs font-semibold text-red-800" id="uploadErrorTitle">表头校验未通过，已拦截</div>
-                      <div class="text-xs text-red-700 mt-0.5" id="uploadErrorDetail"></div>
+                  <!-- 上传成功回显 -->
+                  <div id="uploadSuccessState" class="hidden flex flex-wrap items-center justify-between gap-3 bg-white border border-emerald-200 rounded-lg px-3.5 py-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-semibold text-gray-900 truncate" id="uploadedFileName"></div>
+                        <div class="text-xs text-gray-600 mt-0.5" id="uploadedFileMeta"></div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <button onclick="simulateUpload('normal')" class="text-xs text-blue-600 hover:underline">换3.2万</button>
+                      <button onclick="simulateUpload('large')" class="text-xs text-blue-600 hover:underline">换45万</button>
+                      <button onclick="clearUpload()" class="text-xs text-red-500 hover:underline">删除</button>
                     </div>
                   </div>
-                  <button onclick="clearUpload()" class="text-xs text-red-700 underline shrink-0">重新上传</button>
+
+                  <!-- 上传失败回显 -->
+                  <div id="uploadErrorState" class="hidden flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold shrink-0">!</span>
+                      <div>
+                        <div class="text-xs font-semibold text-red-800" id="uploadErrorTitle">表头校验未通过，已拦截</div>
+                        <div class="text-xs text-red-700 mt-0.5" id="uploadErrorDetail"></div>
+                      </div>
+                    </div>
+                    <button onclick="clearUpload()" class="text-xs text-red-700 underline shrink-0">重新上传</button>
+                  </div>
                 </div>
+              </div>
+
+              <!-- 面板 B：已选已有分群回显 -->
+              <div id="panelExistingGroup" class="hidden">
+                <div id="existingGroupCard" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+                <div id="existingGroupOverLimit" class="hidden rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"></div>
+              </div>
+
+              <!-- 面板 C：已配自定义规则回显 -->
+              <div id="panelCustomRule" class="hidden">
+                <div id="customRuleCard" class="hidden rounded-lg border border-blue-200 bg-blue-50/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
               </div>
             </div>
 
@@ -349,16 +399,19 @@
                   <span class="text-sm font-semibold text-gray-900">选择导出内容与选项</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-xs">
-                  <div class="flex items-center gap-2">
+                  <div id="blacklistOptionWrap" class="flex items-center gap-2">
                     <span class="text-gray-500">黑名单：</span>
-                    <label class="inline-flex items-center gap-1 cursor-pointer">
-                      <input type="radio" name="excludeBlacklist" value="false" checked onchange="updateSummary()" class="accent-blue-600" />
-                      <span class="font-medium text-gray-800">不剔除（默认）</span>
-                    </label>
-                    <label class="inline-flex items-center gap-1 cursor-pointer ml-1">
-                      <input type="radio" name="excludeBlacklist" value="true" onchange="updateSummary()" class="accent-blue-600" />
-                      <span class="text-gray-700">剔除黑名单</span>
-                    </label>
+                    <div id="blacklistRadios" class="flex items-center gap-2">
+                      <label class="inline-flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="excludeBlacklist" value="false" checked onchange="updateSummary()" class="accent-blue-600" />
+                        <span class="font-medium text-gray-800">不剔除（默认）</span>
+                      </label>
+                      <label class="inline-flex items-center gap-1 cursor-pointer ml-1">
+                        <input type="radio" name="excludeBlacklist" value="true" onchange="updateSummary()" class="accent-blue-600" />
+                        <span class="text-gray-700">剔除黑名单</span>
+                      </label>
+                    </div>
+                    <span id="blacklistInheritedNote" class="hidden text-gray-400">沿用所选分群配置</span>
                   </div>
                   <span class="text-gray-300">|</span>
                   <div class="flex items-center gap-2">
@@ -495,7 +548,7 @@
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">任务编号</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">提交时间</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">完成时间</th>
-                <th class="px-4 py-3 font-semibold whitespace-nowrap">输入名单</th>
+                <th class="px-4 py-3 font-semibold whitespace-nowrap">导出人群</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">导出内容</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">当前阶段与拆批进度</th>
                 <th class="px-4 py-3 font-semibold whitespace-nowrap">任务状态</th>
@@ -517,6 +570,64 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- 参照群体分析 TargetGroup 的「自定义规则配置弹窗」（临时圈人直接导出，不落正式分群） -->
+  <div id="ruleModal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white text-gray-800 rounded-xl shadow-2xl w-full max-w-[760px] overflow-hidden border border-gray-200">
+      <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+        <div>
+          <div class="text-sm font-semibold text-gray-900">自定义圈人规则（仅本次导出使用，不创建分群）</div>
+          <div class="text-xs text-gray-500 mt-0.5">复用规则分群的条件编排组件，确定后直接作为导出人群来源</div>
+        </div>
+        <button type="button" onclick="closeRuleModal()" class="text-gray-400 hover:text-gray-700 text-lg leading-none">×</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="font-medium text-gray-700 shrink-0">人群备注（选填）：</span>
+          <input id="customRuleNameInput" type="text" maxlength="20" placeholder="如：近30天高活VIP用户（不填则自动展示规则摘要）" class="flex-1 h-8 px-3 rounded border border-gray-300 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="rounded-lg border border-gray-200 bg-gray-50/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-gray-800">满足以下全部条件（且）</span>
+            <button type="button" onclick="estimateRuleCount()" class="up-plain-btn px-2.5 py-1 rounded text-xs font-medium">↻ 预估人数</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center bg-white p-2.5 rounded border border-gray-200">
+            <select id="ruleField1" onchange="estimateRuleCount()" class="h-8 px-2 rounded border border-gray-300 bg-white">
+              <option value="是否个人VIP">会员与权益 / 是否个人VIP</option>
+              <option value="是否企业VIP">会员与权益 / 是否企业VIP</option>
+              <option value="常驻城市">基础属性 / 常驻城市</option>
+            </select>
+            <select id="ruleOp1" onchange="estimateRuleCount()" class="h-8 px-2 rounded border border-gray-300 bg-white">
+              <option value="等于">等于</option>
+              <option value="不等于">不等于</option>
+            </select>
+            <input id="ruleVal1" type="text" value="是" oninput="estimateRuleCount()" class="h-8 px-2.5 rounded border border-gray-300" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center bg-white p-2.5 rounded border border-gray-200">
+            <select id="ruleField2" onchange="estimateRuleCount()" class="h-8 px-2 rounded border border-gray-300 bg-white">
+              <option value="近30天活跃天数">行为与活跃 / 近30天活跃天数</option>
+              <option value="近1年累计付费金额">交易与付费 / 近1年累计付费金额</option>
+              <option value="近30天核心功能使用次数">行为与活跃 / 近30天核心功能使用次数</option>
+            </select>
+            <select id="ruleOp2" onchange="estimateRuleCount()" class="h-8 px-2 rounded border border-gray-300 bg-white">
+              <option value="大于等于">大于等于</option>
+              <option value="大于">大于</option>
+              <option value="小于">小于</option>
+            </select>
+            <input id="ruleVal2" type="text" value="10" oninput="estimateRuleCount()" class="h-8 px-2.5 rounded border border-gray-300" />
+          </div>
+          <div class="flex items-center justify-between pt-1 text-gray-600">
+            <span>预估覆盖人数：<strong id="ruleEstCountDisplay" class="text-blue-700 text-sm tabular-nums">46,820</strong> 人</span>
+            <span class="text-gray-400">单次导出上限 200 万条</span>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeRuleModal()" class="px-3.5 py-1.5 rounded border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 text-xs">取消</button>
+        <button type="button" onclick="confirmCustomRule()" class="up-primary-btn px-4 py-1.5 rounded text-xs font-medium">确定</button>
+      </div>
+    </div>
   </div>
 
   <!-- 轻量 Toast 提示 -->
@@ -543,10 +654,22 @@
       { field: 'rfm_level', name: 'RFM价值分层', l1: '交易与付费', l2: '价值模型' }
     ];
 
+    // 已有已启用用户分群目录（仅用户群，排除设备群）
+    const EXISTING_GROUPS = {
+      G1002: { id: 'G1002', name: '【产品示例】会员升级转化目标人群', domain: '增长 / 产品体验', updateMode: '实时更新', count: 127528, blacklistText: '已剔除黑名单（原分群配置）' },
+      G1005: { id: 'G1005', name: '【产品示例】APP端近30天新注册人群', domain: '增长 / 产品体验', updateMode: '实时更新', count: 196809, blacklistText: '已剔除黑名单（原分群配置）' },
+      G1001: { id: 'G1001', name: '【产品示例】全量高活注册人群', domain: '增长 / 产品体验', updateMode: '实时更新', count: 2350000, blacklistText: '已剔除黑名单（原分群配置）' },
+      G1003: { id: 'G1003', name: '【运营示例】会员到期前30天续费人群', domain: '运营 / 营销推送', updateMode: '实时更新', count: 37398, blacklistText: '已剔除黑名单（原分群配置）' },
+      G1004: { id: 'G1004', name: '【运营示例】Q4渠道拉新转化人群', domain: '运营 / 营销推送', updateMode: '手动更新', count: 130102, blacklistText: '已剔除黑名单（原分群配置）' }
+    };
+
     let state = {
       view: 'export',
+      audienceSource: 'import', // 'import' | 'existing_group' | 'custom_rule'
       idType: 'guid',
       upload: null, // { fileName, rows, fileSize }
+      selectedGroupId: '',
+      customRule: null, // { name, summary, estCount }
       exportMode: 'guid_and_tags',
       selectedFields: ['is_person_vip', 'active_days_30d', 'pay_amount_1y'],
       activeL1: '会员与权益',
@@ -554,8 +677,29 @@
       expandedTaskIds: new Set(['EXP20261209002']),
       tasks: [
         {
+          id: 'EXP20261217004',
+          createdAt: '2026-12-17 09:35:18',
+          completedAt: '2026-12-17 09:38:04',
+          sourceType: 'existing_group',
+          fileName: '【运营示例】会员到期前30天续费人群',
+          rows: 37398,
+          exportMode: 'guid_and_tags',
+          tags: TAG_CATALOG.slice(0, 12).map(t => t.name),
+          format: 'csv',
+          blacklistNote: '沿用原分群配置',
+          status: 'success',
+          stageText: '2/2 子批次已发送至本人邮箱',
+          expireDate: '-',
+          expired: false,
+          batches: [
+            { code: 'u1of1_t1of2', userRange: '全量分群用户', tagRange: 'guid + 标签1~10', status: 'mail_sent', matched: 37398, exported: 37398, fileName: 'EXP20261217004_u1of1_t1of2.csv', mailSubject: '【数据导出】任务#EXP20261217004（标签批次 1/2）' },
+            { code: 'u1of1_t2of2', userRange: '全量分群用户', tagRange: 'guid + 标签11~12', status: 'mail_sent', matched: 37398, exported: 37398, fileName: 'EXP20261217004_u1of1_t2of2.csv', mailSubject: '【数据导出】任务#EXP20261217004（标签批次 2/2）' }
+          ]
+        },
+        {
           id: 'EXP20261209003',
           createdAt: '2026-12-09 19:48:12',
+          sourceType: 'import',
           idType: 'phone',
           fileName: 'Q4促活目标手机号.xlsx',
           rows: 128500,
@@ -575,6 +719,7 @@
           id: 'EXP20261209002',
           createdAt: '2026-12-09 18:15:04',
           completedAt: '-',
+          sourceType: 'import',
           idType: 'service_id',
           fileName: '企业套餐续费排查_25万.xlsx',
           rows: 254000,
@@ -596,6 +741,7 @@
           id: 'EXP20261209001',
           createdAt: '2026-12-09 14:22:39',
           completedAt: '2026-12-09 14:25:18',
+          sourceType: 'import',
           idType: 'phone',
           fileName: '外呼线索转guid.xlsx',
           rows: 18600,
@@ -614,6 +760,7 @@
           id: 'EXP20261128006',
           createdAt: '2026-11-28 11:08:15',
           completedAt: '2026-11-28 11:13:42',
+          sourceType: 'import',
           idType: 'guid',
           fileName: '11月会员回访名单.xlsx',
           rows: 64200,
@@ -630,6 +777,134 @@
         }
       ]
     };
+
+    function getSourceBadge(sourceType) {
+      if (sourceType === 'existing_group') return '<span class="inline-block px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-medium mr-1">已有分群</span>';
+      if (sourceType === 'custom_rule') return '<span class="inline-block px-1.5 py-0.5 rounded bg-purple-50 border border-purple-200 text-purple-700 text-[10px] font-medium mr-1">自定义规则</span>';
+      return '<span class="inline-block px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-medium mr-1">导入名单</span>';
+    }
+
+    function onAudienceSourceChange() {
+      state.audienceSource = document.getElementById('audienceSourceSelect').value;
+      const isImport = state.audienceSource === 'import';
+      const isExisting = state.audienceSource === 'existing_group';
+      const isCustom = state.audienceSource === 'custom_rule';
+
+      document.getElementById('downloadTplBtn').classList.toggle('hidden', !isImport);
+      document.getElementById('panelImport').classList.toggle('hidden', !isImport);
+      document.getElementById('existingGroupControl').classList.toggle('hidden', !isExisting);
+      document.getElementById('panelExistingGroup').classList.toggle('hidden', !isExisting);
+      document.getElementById('customRuleControl').classList.toggle('hidden', !isCustom);
+      document.getElementById('panelCustomRule').classList.toggle('hidden', !isCustom);
+
+      const hint = document.getElementById('step1Hint');
+      if (isImport) hint.textContent = '（单文件 ≤ 50MB，超 20 万行自动拆批）';
+      else if (isExisting) hint.textContent = '（仅支持已启用的用户分群，单次导出上限 200 万条）';
+      else hint.textContent = '（临时配置圈人规则直接导出，不污染正式分群列表，上限 200 万条）';
+
+      // 选择已有分群时，黑名单沿用所选分群配置
+      document.getElementById('blacklistRadios').classList.toggle('hidden', isExisting);
+      document.getElementById('blacklistInheritedNote').classList.toggle('hidden', !isExisting);
+
+      updateSummary();
+    }
+
+    function onExistingGroupChange() {
+      state.selectedGroupId = document.getElementById('existingGroupSelect').value;
+      const card = document.getElementById('existingGroupCard');
+      const err = document.getElementById('existingGroupOverLimit');
+      if (!state.selectedGroupId) {
+        card.classList.add('hidden');
+        err.classList.add('hidden');
+        updateSummary();
+        return;
+      }
+      const g = EXISTING_GROUPS[state.selectedGroupId];
+      if (g.count > 2000000) {
+        card.classList.add('hidden');
+        err.classList.remove('hidden');
+        err.innerHTML = `所选分群「<strong>${g.name}</strong>」预估人数为 <strong>${g.count.toLocaleString()}</strong> 人，已超过单次导出上限 200 万条，请缩小人群范围或改用「自定义规则」增加筛选条件。`;
+      } else {
+        err.classList.add('hidden');
+        card.classList.remove('hidden');
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">✓</span>
+            <div>
+              <div class="font-semibold text-gray-900">${g.name}</div>
+              <div class="text-gray-600 mt-0.5">${g.domain} · ${g.updateMode} · 预估 <strong>${g.count.toLocaleString()}</strong> 人 · ${g.blacklistText}</div>
+            </div>
+          </div>
+          <button type="button" onclick="clearExistingGroup()" class="text-red-500 hover:underline">清除</button>
+        `;
+      }
+      updateSummary();
+    }
+
+    function clearExistingGroup() {
+      state.selectedGroupId = '';
+      document.getElementById('existingGroupSelect').value = '';
+      document.getElementById('existingGroupCard').classList.add('hidden');
+      document.getElementById('existingGroupOverLimit').classList.add('hidden');
+      updateSummary();
+    }
+
+    function openRuleModal() {
+      document.getElementById('ruleModal').classList.remove('hidden');
+      estimateRuleCount();
+    }
+
+    function closeRuleModal() {
+      document.getElementById('ruleModal').classList.add('hidden');
+    }
+
+    function estimateRuleCount() {
+      const f1 = document.getElementById('ruleField1').value;
+      const v2 = Number(document.getElementById('ruleVal2').value) || 10;
+      const base = f1 === '是否企业VIP' ? 19400 : f1 === '常驻城市' ? 84200 : 46820;
+      const est = Math.max(1200, Math.round(base * (10 / Math.max(1, v2))));
+      document.getElementById('ruleEstCountDisplay').textContent = est.toLocaleString();
+      return est;
+    }
+
+    function confirmCustomRule() {
+      const f1 = document.getElementById('ruleField1').value;
+      const op1 = document.getElementById('ruleOp1').value;
+      const v1 = document.getElementById('ruleVal1').value.trim() || '是';
+      const f2 = document.getElementById('ruleField2').value;
+      const op2 = document.getElementById('ruleOp2').value;
+      const v2 = document.getElementById('ruleVal2').value.trim() || '10';
+      const est = estimateRuleCount();
+      const summary = `${f1} ${op1} ${v1} 且 ${f2} ${op2} ${v2}`;
+      const name = document.getElementById('customRuleNameInput').value.trim() || summary;
+      state.customRule = { name, summary, estCount: est };
+
+      document.getElementById('openRuleModalBtn').textContent = '修改圈人规则';
+      const card = document.getElementById('customRuleCard');
+      card.classList.remove('hidden');
+      card.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold">✓</span>
+          <div>
+            <div class="font-semibold text-gray-900">${name}</div>
+            <div class="text-gray-600 mt-0.5">规则：${summary} · 预估 <strong>${est.toLocaleString()}</strong> 人（临时导出，不建正式分群）</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" onclick="openRuleModal()" class="text-blue-600 hover:underline">编辑</button>
+          <button type="button" onclick="clearCustomRule()" class="text-red-500 hover:underline">清除</button>
+        </div>
+      `;
+      closeRuleModal();
+      updateSummary();
+    }
+
+    function clearCustomRule() {
+      state.customRule = null;
+      document.getElementById('openRuleModalBtn').textContent = '点击配置圈人规则';
+      document.getElementById('customRuleCard').classList.add('hidden');
+      updateSummary();
+    }
 
     function getIdTypeLabel(type) {
       return type === 'guid' ? 'guid' : type === 'phone' ? '手机号' : '套餐服务ID';
@@ -888,14 +1163,51 @@
       if (box && !box.contains(e.target)) closeCascader();
     });
 
+    function getActiveAudience() {
+      if (state.audienceSource === 'import') {
+        if (!state.upload) return null;
+        return {
+          sourceType: 'import',
+          label: `${getIdTypeLabel(state.idType)} ${state.upload.rows.toLocaleString()} 行`,
+          fileName: state.upload.fileName,
+          rows: state.upload.rows,
+          idType: state.idType,
+          userBatches: Math.ceil(state.upload.rows / 200000),
+          overLimit: false
+        };
+      }
+      if (state.audienceSource === 'existing_group') {
+        const g = EXISTING_GROUPS[state.selectedGroupId];
+        if (!g) return null;
+        return {
+          sourceType: 'existing_group',
+          label: `已有分群「${g.name}」（预估 ${g.count.toLocaleString()} 人）`,
+          fileName: g.name,
+          rows: g.count,
+          userBatches: 1,
+          overLimit: g.count > 2000000
+        };
+      }
+      if (!state.customRule) return null;
+      return {
+        sourceType: 'custom_rule',
+        label: `自定义规则（预估 ${state.customRule.estCount.toLocaleString()} 人）`,
+        fileName: state.customRule.name,
+        rows: state.customRule.estCount,
+        userBatches: 1,
+        overLimit: state.customRule.estCount > 2000000
+      };
+    }
+
     function updateSummary() {
       const format = document.querySelector('input[name="fileFormat"]:checked').value;
       const submitBtn = document.getElementById('submitBtn');
       const submitHelper = document.getElementById('submitHelper');
+      const aud = getActiveAudience();
 
       const tagBatches = state.exportMode === 'guid_only' ? 1 : Math.max(1, Math.ceil(state.selectedFields.length / 10));
 
-      if (!state.upload) {
+      if (!aud || aud.overLimit) {
         submitBtn.disabled = true;
         submitHelper.classList.add('hidden');
         submitHelper.innerHTML = '';
@@ -909,10 +1221,12 @@
         return;
       }
 
-      const userBatches = Math.ceil(state.upload.rows / 200000);
+      const userBatches = aud.userBatches;
       const totalTasks = userBatches * tagBatches;
       const excludeBlacklist = document.querySelector('input[name="excludeBlacklist"]:checked').value === 'true';
-      const blText = excludeBlacklist ? '剔除黑名单' : '不剔除黑名单';
+      const blText = aud.sourceType === 'existing_group'
+        ? '沿用原分群黑名单配置'
+        : (excludeBlacklist ? '剔除黑名单' : '不剔除黑名单');
       const contentText = state.exportMode === 'guid_only'
         ? `仅导出 guid（${format} · ${blText}）`
         : `导出 guid + ${state.selectedFields.length} 个标签（${format} · ${blText}）`;
@@ -920,82 +1234,91 @@
       submitBtn.disabled = false;
       submitHelper.classList.remove('hidden');
       submitHelper.innerHTML = totalTasks > 1
-        ? `已就绪：${getIdTypeLabel(state.idType)} ${state.upload.rows.toLocaleString()} 行 · ${contentText} → <strong class="text-blue-700">自动拆为 ${userBatches}×${tagBatches}=${totalTasks} 批导出（发送 ${totalTasks} 封邮件至本人邮箱）</strong>`
-        : `已就绪：${getIdTypeLabel(state.idType)} ${state.upload.rows.toLocaleString()} 行 · ${contentText} → 完成后发送至本人企业邮箱`;
+        ? `已就绪：${aud.label} · ${contentText} → <strong class="text-blue-700">自动拆为 ${userBatches > 1 ? `${userBatches}×${tagBatches}=` : ''}${totalTasks} 批导出（发送 ${totalTasks} 封邮件至本人邮箱）</strong>`
+        : `已就绪：${aud.label} · ${contentText} → 完成后发送至本人企业邮箱`;
     }
 
     function submitExportTask() {
-      if (!state.upload) return;
+      const aud = getActiveAudience();
+      if (!aud || aud.overLimit) return;
       const format = document.querySelector('input[name="fileFormat"]:checked').value;
       const excludeBlacklist = document.querySelector('input[name="excludeBlacklist"]:checked').value === 'true';
-      const uCount = Math.ceil(state.upload.rows / 200000);
+      const uCount = aud.userBatches;
       const tCount = state.exportMode === 'guid_only' ? 1 : Math.ceil(state.selectedFields.length / 10);
       const nextNum = String(state.tasks.length + 1).padStart(3, '0');
-      const taskId = `EXP20261209${nextNum}`;
+      const taskId = `EXP20261217${nextNum}`;
       const selectedTagNames = state.selectedFields.map(f => TAG_CATALOG.find(t => t.field === f).name);
+      const isImport = aud.sourceType === 'import';
 
       const batches = [];
       for (let u = 1; u <= uCount; u++) {
         const start = (u - 1) * 200000 + 1;
-        const end = Math.min(u * 200000, state.upload.rows);
-        const batchRows = end - start + 1;
+        const end = Math.min(u * 200000, aud.rows);
+        const batchRows = isImport ? (end - start + 1) : aud.rows;
         for (let t = 1; t <= tCount; t++) {
           const tStart = (t - 1) * 10 + 1;
           const tEnd = Math.min(t * 10, selectedTagNames.length);
           const tagRange = state.exportMode === 'guid_only' ? '仅 guid' : `guid + 标签${tStart}~${tEnd}`;
           batches.push({
             code: `u${u}of${uCount}_t${t}of${tCount}`,
-            userRange: `第 ${start.toLocaleString()}~${end.toLocaleString()} 行`,
+            userRange: isImport ? `第 ${start.toLocaleString()}~${end.toLocaleString()} 行` : (aud.sourceType === 'existing_group' ? '全量分群用户' : '规则圈选全量用户'),
             tagRange,
-            status: 'tagging',
-            matched: Math.floor(batchRows * (excludeBlacklist ? 0.94 : 0.97)),
+            status: isImport ? 'tagging' : 'exporting',
+            matched: isImport ? Math.floor(batchRows * (excludeBlacklist ? 0.94 : 0.97)) : batchRows,
             exported: 0,
             fileName: `${taskId}_u${u}of${uCount}_t${t}of${tCount}.${format}`,
-            mailSubject: `【数据导出】任务#${taskId}（用户批次 ${u}/${uCount} · 标签批次 ${t}/${tCount}）`
+            mailSubject: isImport
+              ? `【数据导出】任务#${taskId}（用户批次 ${u}/${uCount} · 标签批次 ${t}/${tCount}）`
+              : `【数据导出】任务#${taskId}（标签批次 ${t}/${tCount}）`
           });
         }
       }
 
-      const nowStr = '2026-12-10 ' + new Date().toTimeString().slice(0, 8);
+      const nowStr = '2026-12-17 ' + new Date().toTimeString().slice(0, 8);
       const newTask = {
         id: taskId,
         createdAt: nowStr,
         completedAt: '-',
-        idType: state.idType,
-        fileName: state.upload.fileName,
-        rows: state.upload.rows,
+        sourceType: aud.sourceType,
+        idType: aud.idType,
+        fileName: aud.fileName,
+        rows: aud.rows,
         exportMode: state.exportMode,
         tags: selectedTagNames,
         format,
         excludeBlacklist,
+        blacklistNote: aud.sourceType === 'existing_group' ? '沿用原分群配置' : undefined,
         status: 'running',
-        stageText: `已提交 ${batches.length} 个子批次，临时打标中...`,
-        expireDate: '2026-12-17 自动删',
+        stageText: isImport ? `已提交 ${batches.length} 个子批次，临时打标中...` : `已提交 ${batches.length} 个子批次，正在生成 ${format} 文件...`,
+        expireDate: isImport ? '2026-12-24 自动删' : '-',
         expired: false,
         batches
       };
 
       state.tasks.unshift(newTask);
       state.expandedTaskIds.add(taskId);
-      clearUpload();
+      if (isImport) clearUpload();
+      else if (aud.sourceType === 'existing_group') clearExistingGroup();
+      else clearCustomRule();
       renderTasks();
       showToast(`已提交任务 ${taskId}（共 ${batches.length} 批），下方可实时跟踪进度`);
 
-      // 模拟异步流转：打标中 -> 导出生成中 -> 已发送邮件
-      setTimeout(() => {
-        newTask.stageText = `临时打标完成，正在生成 ${batches.length} 份 ${format} 文件...`;
-        newTask.batches.forEach(b => b.status = 'exporting');
-        renderTasks();
-      }, 1500);
+      if (isImport) {
+        setTimeout(() => {
+          newTask.stageText = `临时打标完成，正在生成 ${batches.length} 份 ${format} 文件...`;
+          newTask.batches.forEach(b => b.status = 'exporting');
+          renderTasks();
+        }, 1500);
+      }
 
       setTimeout(() => {
         newTask.status = 'success';
-        newTask.completedAt = '2026-12-10 ' + new Date().toTimeString().slice(0, 8);
+        newTask.completedAt = '2026-12-17 ' + new Date().toTimeString().slice(0, 8);
         newTask.stageText = `${batches.length}/${batches.length} 子批次已发送至本人邮箱`;
         newTask.batches.forEach(b => { b.status = 'mail_sent'; b.exported = b.matched; });
         renderTasks();
         showToast(`任务 ${taskId} 全部完成，已发送 ${batches.length} 封邮件至本人企业邮箱`);
-      }, 3200);
+      }, isImport ? 3200 : 1800);
     }
 
     function retryFailedBatches(taskId) {
@@ -1076,8 +1399,8 @@
             <td class="px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums">${task.createdAt}</td>
             <td class="px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums">${task.completedAt || '-'}</td>
             <td class="px-4 py-3">
-              <div class="font-medium text-gray-800">${task.fileName}</div>
-              <div class="text-gray-500 mt-0.5 whitespace-nowrap">${getIdTypeLabel(task.idType)} · ${task.rows.toLocaleString()} 行</div>
+              <div class="font-medium text-gray-800">${getSourceBadge(task.sourceType)}${task.fileName}</div>
+              <div class="text-gray-500 mt-0.5 whitespace-nowrap">${task.sourceType === 'import' ? `${getIdTypeLabel(task.idType)} · ${task.rows.toLocaleString()} 行` : `预估 ${task.rows.toLocaleString()} 人`}</div>
             </td>
             <td class="px-4 py-3">
               <div class="text-gray-800 whitespace-nowrap">${exportLabel}</div>
@@ -1107,7 +1430,7 @@
             <td colspan="9" class="px-6 py-3">
               <div class="rounded-lg border border-gray-200 bg-white overflow-hidden">
                 <div class="px-3.5 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between text-xs text-gray-600">
-                  <span>子批次明细（共 ${task.batches.length} 批 · ${task.excludeBlacklist ? '已剔除黑名单' : '未剔除黑名单'} · 横向拆批每份均含 guid）</span>
+                  <span>子批次明细（共 ${task.batches.length} 批 · ${task.blacklistNote || (task.excludeBlacklist ? '已剔除黑名单' : '未剔除黑名单')} · 横向拆批每份均含 guid）</span>
                 </div>
                 <table class="w-full text-left text-xs">
                   <thead class="text-gray-500 border-b border-gray-100">
